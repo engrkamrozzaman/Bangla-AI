@@ -1,20 +1,36 @@
-
 async function sendMessage() {
     const input = document.getElementById("userInput");
     const response = document.getElementById("response");
-
     const question = input.value.trim();
 
-    if (question === "") {
+    if (!question) {
         response.innerText = "দয়া করে আপনার প্রশ্ন লিখুন।";
         return;
     }
 
-    response.innerText = "আপনার প্রশ্ন গ্রহণ করা হয়েছে!";
+    response.innerText = "AI উত্তর তৈরি করছে...";
 
-    response.innerText +=
-        "\n\nAI উত্তর দেওয়ার সুবিধা চালু করতে API সংযোগ করতে হবে।";
+    try {
+        const result = await fetch("YOUR_WORKER_URL", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                question: question
+            })
+        });
 
-    input.value = "";
+        const data = await result.json();
+
+        if (!result.ok) {
+            throw new Error(data.error || "সমস্যা হয়েছে");
+        }
+
+        response.innerText = data.answer;
+        input.value = "";
+
+    } catch (error) {
+        response.innerText = "দুঃখিত! AI-এর সঙ্গে সংযোগ করা যাচ্ছে না। " + error.message;
+    }
 }
-
