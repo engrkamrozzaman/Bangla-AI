@@ -6,217 +6,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bangla-AI</title>
   <link rel="stylesheet" href="./style.css">
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #101827;
-      color: white;
-      transition: 0.3s;
-    }
-    .app {
-      max-width: 850px;
-      margin: 30px auto;
-      padding: 20px;
-    }
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .chat {
-      background: #1e293b;
-      padding: 20px;
-      border-radius: 14px;
-      min-height: 300px;
-      margin: 20px 0;
-    }
-    #response {
-      white-space: pre-wrap;
-      line-height: 1.8;
-    }
-    .controls {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    input {
-      flex: 1;
-      min-width: 150px;
-      padding: 14px;
-      border-radius: 10px;
-      border: 1px solid #64748b;
-      font-size: 16px;
-    }
-    button {
-      padding: 12px 16px;
-      border: 0;
-      border-radius: 10px;
-      cursor: pointer;
-      background: #2563eb;
-      color: white;
-      font-size: 15px;
-    }
-    .light-mode {
-      background: #f1f5f9;
-      color: #172033;
-    }
-    .light-mode .chat {
-      background: white;
-      color: #172033;
-    }
-    .hint {
-      color: #94a3b8;
-      font-size: 13px;
-    }
-  </style>
 </head>
-
 <body>
-  <main class="app">
-    <header class="top">
-      <h1>বাংলা AI</h1>
-      <button onclick="toggleTheme()">🌙 / ☀️</button>
-    </header>
+  <div class="app">
 
-    <p>আপনার বাংলা AI সহকারী। যেকোনো প্রশ্ন করুন।</p>
-
-    <section class="chat">
-      <div id="response">
-        স্বাগতম! আমাকে বাংলায় যেকোনো প্রশ্ন করুন।
+    <aside class="sidebar" id="sidebar">
+      <div class="side-header">
+        <h2>বাংলা AI</h2>
+        <button class="icon-btn" onclick="toggleSidebar()">✕</button>
       </div>
-    </section>
 
-    <div class="controls">
-      <input
-        id="userInput"
-        type="text"
-        placeholder="আপনার প্রশ্ন লিখুন..."
-      >
-      <button onclick="startVoiceInput()">🎤 বলুন</button>
-      <button onclick="sendMessage()">পাঠান</button>
-    </div>
+      <button class="new-chat" onclick="newChat()">＋ নতুন চ্যাট</button>
 
-    <p class="hint" id="voiceStatus">
-      মাইক্রোফোনে কথা বলতে চাইলে 🎤 বাটনে চাপ দিন।
-    </p>
+      <div class="sidebar-bottom">
+        <button onclick="toggleTheme()">🌙 / ☀️ থিম পরিবর্তন</button>
+        <p>Bangla-AI Assistant</p>
+      </div>
+    </aside>
 
-    <div class="controls">
-      <button onclick="stopSpeaking()">🔇 কণ্ঠ বন্ধ</button>
-      <button onclick="speakBangla(document.getElementById('response').innerText)">
-  🔊 উত্তর শুনুন</button>
-    </div>
-  </main>
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" onclick="toggleSidebar()">☰</button>
+        <h3>Bangla-AI</h3>
+        <button class="icon-btn" onclick="newChat()">＋</button>
+      </header>
+
+      <section class="chat-area" id="response">
+        <div class="welcome" id="welcome">
+          <div class="welcome-logo">বাংলা AI</div>
+          <h1>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
+          <p>আপনার প্রশ্ন বাংলায় লিখুন অথবা মাইক্রোফোনে বলুন।</p>
+        </div>
+      </section>
+
+      <footer class="input-area">
+        <div class="input-box">
+          <textarea
+            id="userInput"
+            rows="1"
+            placeholder="আপনার প্রশ্ন লিখুন..."
+          ></textarea>
+
+          <div class="input-actions">
+            <button class="voice-btn" onclick="startVoiceInput()" title="কথা বলুন">🎤</button>
+            <button class="send-btn" onclick="sendMessage()" title="পাঠান">➤</button>
+          </div>
+        </div>
+
+        <div class="extra-actions">
+          <button onclick="speakLastAnswer()">🔊 উত্তর শুনুন</button>
+          <button onclick="stopSpeaking()">🔇 বন্ধ</button>
+        </div>
+
+        <p id="voiceStatus">Bangla-AI ভুল উত্তর দিতে পারে। গুরুত্বপূর্ণ তথ্য যাচাই করুন।</p>
+      </footer>
+    </main>
+  </div>
 
   <script src="./script.js"></script>
-
-  <script>
-    function toggleTheme() {
-      document.body.classList.toggle("light-mode");
-    }
-
-    function newChat() {
-      document.getElementById("userInput").value = "";
-      document.getElementById("response").innerText =
-        "স্বাগতম! আমাকে বাংলায় যেকোনো প্রশ্ন করুন।";
-      stopSpeaking();
-    }
-
-    function stopSpeaking() {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    }
-
-    function speakBangla(text) {
-      if (!("speechSynthesis" in window) || !text) return;
-
-      stopSpeaking();
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "bn-BD";
-      utterance.rate = 0.9;
-      utterance.pitch = 0.85;
-
-      const voices = window.speechSynthesis.getVoices();
-      const bengaliVoices = voices.filter(v =>
-        v.lang.toLowerCase().startsWith("bn")
-      );
-
-      if (bengaliVoices.length > 0) {
-        const maleVoice = bengaliVoices.find(v =>
-          /male|purush|পুরুষ/i.test(v.name)
-        );
-        utterance.voice = maleVoice || bengaliVoices[0];
-      }
-
-      window.speechSynthesis.speak(utterance);
-    }
-
-    const responseBox = document.getElementById("response");
-
-    const responseObserver = new MutationObserver(() => {
-      const answer = responseBox.innerText.trim();
-
-      if (
-        answer &&
-        !answer.includes("উত্তর তৈরি হচ্ছে") &&
-        !answer.includes("প্রশ্ন লিখুন") &&
-        !answer.includes("সংযোগ করা যাচ্ছে না")
-      ) {
-        speakBangla(answer);
-      }
-    });
-
-    responseObserver.observe(responseBox, {
-      childList: true,
-      characterData: true,
-      subtree: true
-    });
-
-    function startVoiceInput() {
-      const SpeechRecognition =
-        window.SpeechRecognition ||
-        window.webkitSpeechRecognition;
-
-      if (!SpeechRecognition) {
-        document.getElementById("voiceStatus").innerText =
-          "আপনার ব্রাউজারে ভয়েস ইনপুট সুবিধা পাওয়া যাচ্ছে না।";
-        return;
-      }
-
-      const recognition = new SpeechRecognition();
-      recognition.lang = "bn-BD";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      document.getElementById("voiceStatus").innerText =
-        "শুনছি... এখন বাংলায় কথা বলুন।";
-
-      recognition.onresult = function(event) {
-        document.getElementById("userInput").value =
-          event.results[0][0].transcript;
-
-        document.getElementById("voiceStatus").innerText =
-          "আপনার কথা লেখা হয়েছে। এবার পাঠান বাটনে চাপ দিন।";
-      };
-
-      recognition.onerror = function() {
-        document.getElementById("voiceStatus").innerText =
-          "ভয়েস ইনপুটে সমস্যা হয়েছে। আবার চেষ্টা করুন।";
-      };
-
-      recognition.onend = function() {
-        if (document.getElementById("voiceStatus").innerText.includes("শুনছি")) {
-          document.getElementById("voiceStatus").innerText =
-            "কথা শোনা শেষ হয়েছে।";
-        }
-      };
-
-      recognition.start();
-    }
-  </script>
 </body>
 </html>
