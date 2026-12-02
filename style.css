@@ -7,7 +7,7 @@
 
 body {
     font-family: Arial, sans-serif;
-    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    background: linear-gradient(135deg, #07152e, #164e9b);
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -16,61 +16,85 @@ body {
 }
 
 .container {
-    background: white;
+    background: #ffffff;
     width: 100%;
-    max-width: 600px;
-    padding: 30px;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    max-width: 650px;
+    padding: 35px;
+    border-radius: 22px;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
     text-align: center;
 }
 
 h1 {
-    color: #2563eb;
-    margin-bottom: 15px;
+    color: #155eef;
+    font-size: 32px;
+    margin-bottom: 12px;
 }
 
 p {
-    color: #555;
-    margin-bottom: 20px;
+    color: #64748b;
+    margin-bottom: 25px;
+    font-size: 16px;
 }
 
 textarea {
     width: 100%;
-    height: 150px;
-    padding: 15px;
-    border: 2px solid #ddd;
-    border-radius: 12px;
+    min-height: 140px;
+    padding: 16px;
+    border: 2px solid #dbeafe;
+    border-radius: 14px;
     font-size: 16px;
+    font-family: Arial, sans-serif;
     resize: vertical;
     outline: none;
+    background: #f8fafc;
+    color: #1e293b;
 }
 
 textarea:focus {
     border-color: #2563eb;
+    background: #ffffff;
 }
 
 button {
-    margin-top: 15px;
+    margin-top: 18px;
     width: 100%;
-    padding: 14px;
+    padding: 15px;
     border: none;
-    border-radius: 12px;
-    background: #2563eb;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
     color: white;
     font-size: 18px;
+    font-weight: bold;
     cursor: pointer;
     transition: 0.3s;
 }
 
 button:hover {
-    background: #1d4ed8;
+    background: #1e40af;
+    transform: translateY(-2px);
 }
 
 #response {
-    margin-top: 20px;
+    margin-top: 22px;
+    padding: 18px;
+    min-height: 20px;
+    border-radius: 14px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1e293b;
     text-align: left;
-    color: #333;
+    line-height: 1.8;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
+@media (max-width: 600px) {
+    .container {
+        padding: 22px;
+    }
+
+    h1 {
+        font-size: 26px;
+    }
+}
