@@ -31,9 +31,53 @@ async function sendMessage() {
 
         response.innerText = data.answer || "কোনো উত্তর পাওয়া যায়নি।";
         input.value = "";
+
+        // AI-এর উত্তর কণ্ঠে শোনানোর চেষ্টা
+        speakBangla(response.innerText);
+
     } catch (error) {
         response.innerText =
             "দুঃখিত! AI-এর সঙ্গে সংযোগ করা যাচ্ছে না। " +
             error.message;
+    }
+}
+
+
+// বাংলা কণ্ঠে উত্তর শোনানো
+function speakBangla(text) {
+    if (!("speechSynthesis" in window)) {
+        alert("আপনার ব্রাউজারে কণ্ঠে শোনার সুবিধা নেই।");
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "bn-BD";
+    speech.rate = 0.9;
+    speech.pitch = 0.85;
+
+    const voices = window.speechSynthesis.getVoices();
+
+    const banglaVoices = voices.filter(voice =>
+        voice.lang.toLowerCase().startsWith("bn")
+    );
+
+    if (banglaVoices.length > 0) {
+        const maleVoice = banglaVoices.find(voice =>
+            /male|purush|পুরুষ/i.test(voice.name)
+        );
+
+        speech.voice = maleVoice || banglaVoices[0];
+    }
+
+    window.speechSynthesis.speak(speech);
+}
+
+
+// কণ্ঠ বন্ধ করার ব্যবস্থা
+function stopSpeaking() {
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
     }
 }
