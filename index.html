@@ -4,24 +4,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bangla AI Tools</title>
-
+    <title>Bangla-AI</title>
     <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
-    <div class="container">
-        <h1>বাংলা AI Tools</h1>
-        <p>আপনার বাংলা AI অ্যাপে স্বাগতম!</p>
+    <div class="app-layout">
 
-        <textarea id="userInput"
-        placeholder="এখানে আপনার প্রশ্ন লিখুন..."></textarea>
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>বাংলা AI</h2>
+                <button class="new-chat-btn" onclick="newChat()">+ নতুন চ্যাট</button>
+            </div>
 
-        <button onclick="sendMessage()">প্রশ্ন পাঠান</button>
+            <div class="history-area">
+                <p class="history-title">আপনার চ্যাট</p>
+                <div class="history-item">নতুন কথোপকথন</div>
+            </div>
 
-        <div id="response"></div>
+            <div class="sidebar-footer">
+                <p>Bangla-AI Assistant</p>
+            </div>
+        </aside>
+
+        <main class="main-area">
+
+            <header class="top-bar">
+                <h3>Bangla-AI</h3>
+                <button id="themeToggle" onclick="toggleTheme()">☀️ Light Mode</button>
+            </header>
+
+            <section class="chat-area">
+
+                <div class="welcome-area">
+                    <h1>আপনাকে স্বাগতম!</h1>
+                    <p>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</p>
+                </div>
+
+                <div id="response" class="response-area"></div>
+
+            </section>
+
+            <div class="input-area">
+                <textarea
+                    id="userInput"
+                    placeholder="আপনার প্রশ্ন এখানে লিখুন..."
+                    rows="2"
+                ></textarea>
+
+                <button class="send-btn" onclick="sendMessage()">
+                    পাঠান ↑
+                </button>
+
+                <p class="disclaimer">
+                    Bangla-AI ভুল উত্তর দিতে পারে। গুরুত্বপূর্ণ তথ্য যাচাই করুন।
+                </p>
+            </div>
+
+        </main>
     </div>
 
     <script src="./script.js"></script>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle("light-mode");
+
+            const button = document.getElementById("themeToggle");
+
+            if (document.body.classList.contains("light-mode")) {
+                button.innerText = "🌙 Dark Mode";
+            } else {
+                button.innerText = "☀️ Light Mode";
+            }
+        }
+
+        function newChat() {
+            document.getElementById("userInput").value = "";
+            document.getElementById("response").innerText = "";
+            document.getElementById("userInput").focus();
+        }
+    </script>
+
 </body>
 </html>
