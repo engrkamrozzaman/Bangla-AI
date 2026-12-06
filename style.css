@@ -81,6 +81,17 @@ body {
   background: #e9e9e9;
 }
 
+/* Active Chat Highlight */
+#chatHistory .history-item.active {
+  background: #dbeafe !important;
+  border: 1px solid #93c5fd;
+  border-radius: 10px;
+}
+
+#chatHistory .history-item.active button:first-child {
+  font-weight: 700;
+}
+
 #chatHistory .history-item button {
   border: 0;
   background: transparent;
@@ -358,6 +369,12 @@ body:not(.light-mode) .sidebar-bottom {
 
 body:not(.light-mode) .history-item:hover {
   background: #303030;
+}
+
+/* Dark Mode Active Chat */
+body:not(.light-mode) #chatHistory .history-item.active {
+  background: #343f55 !important;
+  border: 1px solid #526987;
 }
 
 body:not(.light-mode) #chatHistory .history-item button {
