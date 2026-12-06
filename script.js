@@ -72,7 +72,8 @@ function saveMessage(text, type) {
         time: Date.now()
     });
 
-    if (type === "user" && chat.messages.filter(m => m.type === "user").length === 1) {
+    if (type === "user" &&
+        chat.messages.filter(m => m.type === "user").length === 1) {
         chat.title = text.slice(0, 35);
     }
 
@@ -367,17 +368,30 @@ function updateThemeButton() {
 function toggleTheme() {
     document.body.classList.toggle("light-mode");
     updateThemeButton();
+
+    localStorage.setItem(
+        "banglaAI_theme",
+        document.body.classList.contains("light-mode") ? "light" : "dark"
+    );
 }
 
 function toggleSidebar() {
     document.getElementById("sidebar").classList.toggle("open");
 }
 
-
 function initializeBanglaAI() {
+    const savedTheme = localStorage.getItem("banglaAI_theme") || "light";
+
+    if (savedTheme === "light") {
+        document.body.classList.add("light-mode");
+    } else {
+        document.body.classList.remove("light-mode");
+    }
+
     addLanguageSelector();
     renderHistory();
-updateThemeButton();
+    updateThemeButton();
+
     const chats = getChats();
 
     if (chats.length > 0) {
