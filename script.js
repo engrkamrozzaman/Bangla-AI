@@ -1,5 +1,33 @@
 
 let lastAnswer = "";
+let selectedLanguage = "bn";
+
+function addLanguageSelector() {
+    if (document.getElementById("languageSelect")) return;
+
+    const selector = document.createElement("select");
+    selector.id = "languageSelect";
+    selector.innerHTML = `
+        <option value="bn">বাংলা</option>
+        <option value="en">English</option>
+    `;
+
+    selector.style.padding = "8px 12px";
+    selector.style.borderRadius = "8px";
+    selector.style.margin = "8px";
+    selector.style.cursor = "pointer";
+
+    const topbar = document.querySelector(".topbar");
+    if (topbar) {
+        topbar.appendChild(selector);
+    } else {
+        document.body.prepend(selector);
+    }
+
+    selector.addEventListener("change", function () {
+        selectedLanguage = this.value;
+    });
+}
 
 async function sendMessage() {
     const input = document.getElementById("userInput");
@@ -8,13 +36,26 @@ async function sendMessage() {
 
     if (!question) return;
 
+    addLanguageSelector();
+
+    const language = document.getElementById("languageSelect").value;
+    selectedLanguage = language;
+
     const welcome = document.getElementById("welcome");
     if (welcome) welcome.remove();
 
     addMessage(question, "user");
     input.value = "";
 
-    const loading = addMessage("আপনার প্রশ্নের উত্তর তৈরি হচ্ছে...", "assistant");
+    const loadingText = language === "en"
+        ? "Preparing your answer..."
+        : "আপনার প্রশ্নের উত্তর তৈরি হচ্ছে...";
+
+    const loading = addMessage(loadingText, "assistant");
+
+    const instruction = language === "en"
+        ? "Please answer in English only. "
+        : "অনুগ্রহ করে শুধু বাংলায় উত্তর দিন। ";
 
     try {
         const result = await fetch(
@@ -24,14 +65,16 @@ async function sendMessage() {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({ question })
+                body: JSON.stringify({
+                    question: instruction + question
+                })
             }
         );
 
         const data = await result.json();
 
         if (!result.ok) {
-            throw new Error(data.error || "AI সংযোগে সমস্যা হয়েছে।");
+            throw new Error(data.error || "AI connection problem.");
         }
 
         const answer = data.answer || "কোনো উত্তর পাওয়া যায়নি।";
@@ -42,15 +85,19 @@ async function sendMessage() {
         tools.className = "message-tools";
 
         const speakButton = document.createElement("button");
-        speakButton.innerText = "🔊 উত্তর শুনুন";
-        speakButton.onclick = () => speakBangla(answer);
+        speakButton.innerText = language === "en"
+            ? "🔊 Listen"
+            : "🔊 উত্তর শুনুন";
+
+        speakButton.onclick = () => speakAnswer(answer);
 
         tools.appendChild(speakButton);
         loading.appendChild(tools);
 
     } catch (error) {
         loading.querySelector(".bubble").innerText =
-            "দুঃখিত! AI-এর সঙ্গে সংযোগ করা যাচ্ছে না। " + error.message;
+            "দুঃখিত! AI-এর সঙ্গে সংযোগ করা যাচ্ছে না। " +
+            error.message;
     }
 
     chat.scrollTop = chat.scrollHeight;
@@ -75,7 +122,7 @@ function addMessage(text, type) {
     return message;
 }
 
-function speakBangla(text) {
+function speakAnswer(text) {
     if (!("speechSynthesis" in window)) {
         alert("আপনার ব্রাউজারে কণ্ঠে শোনার সুবিধা নেই।");
         return;
@@ -84,28 +131,19 @@ function speakBangla(text) {
     window.speechSynthesis.cancel();
 
     const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = "bn-BD";
+    speech.lang = selectedLanguage === "en" ? "en-US" : "bn-BD";
     speech.rate = 0.9;
-    speech.pitch = 0.85;
-
-    const voices = window.speechSynthesis.getVoices();
-    const banglaVoices = voices.filter(voice =>
-        voice.lang.toLowerCase().startsWith("bn")
-    );
-
-    if (banglaVoices.length > 0) {
-        const maleVoice = banglaVoices.find(voice =>
-            /male|purush|পুরুষ/i.test(voice.name)
-        );
-        speech.voice = maleVoice || banglaVoices[0];
-    }
 
     window.speechSynthesis.speak(speech);
 }
 
+function speakBangla(text) {
+    speakAnswer(text);
+}
+
 function speakLastAnswer() {
     if (lastAnswer) {
-        speakBangla(lastAnswer);
+        speakAnswer(lastAnswer);
     } else {
         alert("আগে AI-কে একটি প্রশ্ন করুন।");
     }
@@ -127,19 +165,26 @@ function startVoiceInput() {
         return;
     }
 
+    const languageSelect = document.getElementById("languageSelect");
+    selectedLanguage = languageSelect ? languageSelect.value : "bn";
+
     const recognition = new Recognition();
-    recognition.lang = "bn-BD";
+    recognition.lang = selectedLanguage === "en" ? "en-US" : "bn-BD";
     recognition.interimResults = false;
 
     document.getElementById("voiceStatus").innerText =
-        "শুনছি... বাংলায় কথা বলুন।";
+        selectedLanguage === "en"
+            ? "Listening... Speak now."
+            : "শুনছি... বাংলায় কথা বলুন।";
 
     recognition.onresult = function(event) {
         document.getElementById("userInput").value =
             event.results[0][0].transcript;
 
         document.getElementById("voiceStatus").innerText =
-            "আপনার কথা লেখা হয়েছে। এবার পাঠান চাপ দিন।";
+            selectedLanguage === "en"
+                ? "Your speech has been written. Press Send."
+                : "আপনার কথা লেখা হয়েছে। এবার পাঠান চাপ দিন।";
     };
 
     recognition.onerror = function() {
@@ -155,7 +200,7 @@ function newChat() {
       <div class="welcome" id="welcome">
         <div class="welcome-logo">বাংলা AI</div>
         <h1>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
-        <p>আপনার প্রশ্ন বাংলায় লিখুন অথবা মাইক্রোফোনে বলুন।</p>
+        <p>আপনার প্রশ্ন বাংলায় লিখুন অথবা English-এ লিখুন।</p>
       </div>
     `;
 
@@ -172,9 +217,22 @@ function toggleSidebar() {
     document.getElementById("sidebar").classList.toggle("open");
 }
 
-document.getElementById("userInput").addEventListener("keydown", function(event) {
-    if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        sendMessage();
+function initializeBanglaAI() {
+    addLanguageSelector();
+
+    const input = document.getElementById("userInput");
+    if (input) {
+        input.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
     }
-});
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeBanglaAI);
+} else {
+    initializeBanglaAI();
+}
