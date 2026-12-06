@@ -251,14 +251,14 @@ function addAnswerTools(element, text, messageIndex) {
 
     const likeButton = document.createElement("button");
     likeButton.type = "button";
-    likeButton.textContent = "👍";
+    likeButton.textContent = "👍︎";
     likeButton.title = "ভালো উত্তর";
     likeButton.onclick = () =>
         giveFeedback(messageIndex, "like", likeButton);
 
     const dislikeButton = document.createElement("button");
     dislikeButton.type = "button";
-    dislikeButton.textContent = "👎";
+    dislikeButton.textContent = "👎︎";
     dislikeButton.title = "ভালো উত্তর নয়";
     dislikeButton.onclick = () =>
         giveFeedback(messageIndex, "dislike", dislikeButton);
