@@ -67,8 +67,8 @@ function saveMessage(text, type) {
     if (!chat) return;
 
     chat.messages.push({
-        text: text,
-        type: type,
+        text,
+        type,
         time: Date.now()
     });
 
@@ -183,35 +183,27 @@ function renderHistory() {
 async function copyAnswer(text, button) {
     try {
         await navigator.clipboard.writeText(text);
-
         button.textContent = "✓ Copied!";
-        button.disabled = true;
 
         setTimeout(() => {
             button.textContent = "📋 Copy";
-            button.disabled = false;
         }, 1800);
 
     } catch (error) {
         const textarea = document.createElement("textarea");
         textarea.value = text;
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-
         document.body.appendChild(textarea);
         textarea.select();
 
         try {
-            const success = document.execCommand("copy");
-
-            if (!success) throw new Error("Copy failed");
+            if (!document.execCommand("copy")) {
+                throw new Error("Copy failed");
+            }
 
             button.textContent = "✓ Copied!";
-
             setTimeout(() => {
                 button.textContent = "📋 Copy";
             }, 1800);
-
         } catch {
             alert("কপি করা যাচ্ছে না। উত্তরটি নির্বাচন করে Copy করুন।");
         }
@@ -220,7 +212,35 @@ async function copyAnswer(text, button) {
     }
 }
 
-function addAnswerTools(element, text) {
+/* Like and Dislike */
+function giveFeedback(messageIndex, feedback, button) {
+    const chat = getChats().find(item => item.id === currentChatId);
+    if (!chat || !chat.messages[messageIndex]) return;
+
+    const message = chat.messages[messageIndex];
+
+    if (message.feedback === feedback) {
+        delete message.feedback;
+    } else {
+        message.feedback = feedback;
+    }
+
+    saveChats(getChats());
+
+    const feedbackButtons = button.parentElement.querySelectorAll("button");
+
+    feedbackButtons.forEach(btn => {
+        btn.style.fontWeight = "normal";
+        btn.style.opacity = "0.7";
+    });
+
+    if (message.feedback) {
+        button.style.fontWeight = "bold";
+        button.style.opacity = "1";
+    }
+}
+
+function addAnswerTools(element, text, messageIndex) {
     const tools = document.createElement("div");
     tools.className = "message-tools";
 
@@ -229,14 +249,40 @@ function addAnswerTools(element, text) {
     copyButton.textContent = "📋 Copy";
     copyButton.onclick = () => copyAnswer(text, copyButton);
 
+    const likeButton = document.createElement("button");
+    likeButton.type = "button";
+    likeButton.textContent = "👍";
+    likeButton.title = "ভালো উত্তর";
+    likeButton.onclick = () =>
+        giveFeedback(messageIndex, "like", likeButton);
+
+    const dislikeButton = document.createElement("button");
+    dislikeButton.type = "button";
+    dislikeButton.textContent = "👎";
+    dislikeButton.title = "ভালো উত্তর নয়";
+    dislikeButton.onclick = () =>
+        giveFeedback(messageIndex, "dislike", dislikeButton);
+
     const speakButton = document.createElement("button");
     speakButton.type = "button";
-    speakButton.textContent = selectedLanguage === "en"
-        ? "🔊 Listen"
-        : "🔊 উত্তর শুনুন";
+    speakButton.textContent =
+        selectedLanguage === "en" ? "🔊 Listen" : "🔊 উত্তর শুনুন";
     speakButton.onclick = () => speakAnswer(text);
 
-    tools.append(copyButton, speakButton);
+    const chat = getChats().find(item => item.id === currentChatId);
+    const message = chat && chat.messages[messageIndex];
+
+    if (message && message.feedback) {
+        if (message.feedback === "like") {
+            likeButton.style.fontWeight = "bold";
+            likeButton.style.opacity = "1";
+        } else {
+            dislikeButton.style.fontWeight = "bold";
+            dislikeButton.style.opacity = "1";
+        }
+    }
+
+    tools.append(copyButton, likeButton, dislikeButton, speakButton);
     element.appendChild(tools);
 }
 
@@ -264,11 +310,11 @@ function openChat(id) {
         `;
     }
 
-    chat.messages.forEach(message => {
+    chat.messages.forEach((message, index) => {
         const element = addMessage(message.text, message.type);
 
         if (message.type === "assistant") {
-            addAnswerTools(element, message.text);
+            addAnswerTools(element, message.text, index);
             lastAnswer = message.text;
         }
     });
@@ -359,7 +405,11 @@ async function sendMessage() {
         lastAnswer = answer;
 
         saveMessage(answer, "assistant");
-        addAnswerTools(loading, answer);
+
+        const chat = getChats().find(item => item.id === currentChatId);
+        const messageIndex = chat ? chat.messages.length - 1 : -1;
+
+        addAnswerTools(loading, answer, messageIndex);
 
     } catch (error) {
         const errorText =
