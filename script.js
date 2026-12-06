@@ -158,30 +158,86 @@ function renderHistory() {
 
         const openButton = document.createElement("button");
         openButton.type = "button";
-        openButton.className = "history-title-btn";
         openButton.textContent = chat.title;
         openButton.title = chat.title;
         openButton.onclick = () => openChat(chat.id);
 
         const renameButton = document.createElement("button");
         renameButton.type = "button";
-        renameButton.className = "history-rename-btn";
         renameButton.textContent = "✏️";
         renameButton.title = "Rename Chat";
-        renameButton.setAttribute("aria-label", "Rename Chat");
         renameButton.onclick = () => renameChat(chat.id);
 
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
-        deleteButton.className = "history-delete-btn";
         deleteButton.textContent = "🗑";
         deleteButton.title = "Delete Chat";
-        deleteButton.setAttribute("aria-label", "Delete Chat");
         deleteButton.onclick = () => deleteChat(chat.id);
 
         item.append(openButton, renameButton, deleteButton);
         history.appendChild(item);
     });
+}
+
+/* Copy Answer */
+async function copyAnswer(text, button) {
+    try {
+        await navigator.clipboard.writeText(text);
+
+        button.textContent = "✓ Copied!";
+        button.disabled = true;
+
+        setTimeout(() => {
+            button.textContent = "📋 Copy";
+            button.disabled = false;
+        }, 1800);
+
+    } catch (error) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        try {
+            const success = document.execCommand("copy");
+
+            if (!success) throw new Error("Copy failed");
+
+            button.textContent = "✓ Copied!";
+
+            setTimeout(() => {
+                button.textContent = "📋 Copy";
+            }, 1800);
+
+        } catch {
+            alert("কপি করা যাচ্ছে না। উত্তরটি নির্বাচন করে Copy করুন।");
+        }
+
+        textarea.remove();
+    }
+}
+
+function addAnswerTools(element, text) {
+    const tools = document.createElement("div");
+    tools.className = "message-tools";
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "📋 Copy";
+    copyButton.onclick = () => copyAnswer(text, copyButton);
+
+    const speakButton = document.createElement("button");
+    speakButton.type = "button";
+    speakButton.textContent = selectedLanguage === "en"
+        ? "🔊 Listen"
+        : "🔊 উত্তর শুনুন";
+    speakButton.onclick = () => speakAnswer(text);
+
+    tools.append(copyButton, speakButton);
+    element.appendChild(tools);
 }
 
 function openChat(id) {
@@ -212,19 +268,7 @@ function openChat(id) {
         const element = addMessage(message.text, message.type);
 
         if (message.type === "assistant") {
-            const tools = document.createElement("div");
-            tools.className = "message-tools";
-
-            const button = document.createElement("button");
-            button.innerText = selectedLanguage === "en"
-                ? "🔊 Listen"
-                : "🔊 উত্তর শুনুন";
-
-            button.onclick = () => speakAnswer(message.text);
-
-            tools.appendChild(button);
-            element.appendChild(tools);
-
+            addAnswerTools(element, message.text);
             lastAnswer = message.text;
         }
     });
@@ -315,19 +359,7 @@ async function sendMessage() {
         lastAnswer = answer;
 
         saveMessage(answer, "assistant");
-
-        const tools = document.createElement("div");
-        tools.className = "message-tools";
-
-        const speakButton = document.createElement("button");
-        speakButton.innerText = language === "en"
-            ? "🔊 Listen"
-            : "🔊 উত্তর শুনুন";
-
-        speakButton.onclick = () => speakAnswer(answer);
-
-        tools.appendChild(speakButton);
-        loading.appendChild(tools);
+        addAnswerTools(loading, answer);
 
     } catch (error) {
         const errorText =
