@@ -470,29 +470,3 @@ body:not(.light-mode) .voice-btn {
   }
 }
 
-/* Like Button - Green */
-.message-tools button[title="ভালো উত্তর"] {
-    background: #16a34a !important;
-    color: #ffffff !important;
-    border: 1px solid #15803d !important;
-    border-radius: 8px;
-    padding: 7px 12px;
-}
-
-/* Dislike Button - Red */
-.message-tools button[title="ভালো উত্তর নয়"] {
-    background: #dc2626 !important;
-    color: #ffffff !important;
-    border: 1px solid #b91c1c !important;
-    border-radius: 8px;
-    padding: 7px 12px;
-}
-
-/* Hover Effects */
-.message-tools button[title="ভালো উত্তর"]:hover {
-    background: #15803d !important;
-}
-
-.message-tools button[title="ভালো উত্তর নয়"]:hover {
-    background: #b91c1c !important;
-}
