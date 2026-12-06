@@ -363,9 +363,16 @@ function toggleSidebar() {
     document.getElementById("sidebar").classList.toggle("open");
 }
 
+
 function initializeBanglaAI() {
     addLanguageSelector();
     renderHistory();
+
+    const chats = getChats();
+
+    if (chats.length > 0) {
+        openChat(chats[0].id);
+    }
 
     const input = document.getElementById("userInput");
 
