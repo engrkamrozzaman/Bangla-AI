@@ -33,7 +33,6 @@ function addLanguageSelector() {
 
     const topbar = document.querySelector(".topbar");
     if (topbar) topbar.appendChild(selector);
-    else document.body.prepend(selector);
 
     selector.addEventListener("change", function () {
         selectedLanguage = this.value;
@@ -55,6 +54,7 @@ function createChat() {
 
     currentChatId = chat.id;
     renderHistory();
+
     return chat;
 }
 
@@ -72,8 +72,10 @@ function saveMessage(text, type) {
         time: Date.now()
     });
 
-    if (type === "user" &&
-        chat.messages.filter(m => m.type === "user").length === 1) {
+    if (
+        type === "user" &&
+        chat.messages.filter(m => m.type === "user").length === 1
+    ) {
         chat.title = text.slice(0, 35);
     }
 
@@ -91,29 +93,62 @@ function renderHistory() {
     if (!history) {
         history = document.createElement("div");
         history.id = "chatHistory";
+    }
+
+    const bottom = sidebar.querySelector(".sidebar-bottom");
+
+    if (bottom) {
+        sidebar.insertBefore(history, bottom);
+    } else if (history.parentElement !== sidebar) {
         sidebar.appendChild(history);
     }
 
-    history.innerHTML = "<h3>Chat History</h3>";
+    history.innerHTML = "";
 
-    getChats().forEach(chat => {
+    const heading = document.createElement("h3");
+    heading.textContent = "সাম্প্রতিক চ্যাট";
+    history.appendChild(heading);
+
+    const chats = getChats();
+
+    if (chats.length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = "এখনো কোনো চ্যাট নেই";
+        empty.style.fontSize = "13px";
+        empty.style.opacity = "0.6";
+        history.appendChild(empty);
+        return;
+    }
+
+    chats.forEach(chat => {
         const item = document.createElement("div");
         item.className = "history-item";
-        item.style.padding = "9px";
-        item.style.cursor = "pointer";
-        item.style.display = "flex";
-        item.style.justifyContent = "space-between";
+
+        if (chat.id === currentChatId) {
+            item.classList.add("active");
+            item.style.background = document.body.classList.contains("light-mode")
+                ? "#e5e7eb"
+                : "#343434";
+        }
 
         const openButton = document.createElement("button");
-        openButton.innerText = chat.title;
-        openButton.style.flex = "1";
-        openButton.style.textAlign = "left";
+        openButton.type = "button";
+        openButton.className = "history-title-btn";
+        openButton.textContent = chat.title;
+        openButton.title = chat.title;
         openButton.onclick = () => openChat(chat.id);
 
         const deleteButton = document.createElement("button");
-        deleteButton.innerText = "🗑";
+        deleteButton.type = "button";
+        deleteButton.className = "history-delete-btn";
+        deleteButton.textContent = "🗑";
         deleteButton.title = "Delete Chat";
-        deleteButton.onclick = () => deleteChat(chat.id);
+        deleteButton.setAttribute("aria-label", "Delete Chat");
+
+        deleteButton.onclick = (event) => {
+            event.stopPropagation();
+            deleteChat(chat.id);
+        };
 
         item.append(openButton, deleteButton);
         history.appendChild(item);
@@ -126,12 +161,23 @@ function openChat(id) {
 
     currentChatId = id;
     selectedLanguage = chat.language || "bn";
+    lastAnswer = "";
 
     const selector = document.getElementById("languageSelect");
     if (selector) selector.value = selectedLanguage;
 
     const response = document.getElementById("response");
     response.innerHTML = "";
+
+    if (chat.messages.length === 0) {
+        response.innerHTML = `
+            <div class="welcome" id="welcome">
+                <div class="welcome-logo">বাংলা AI</div>
+                <h1>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
+                <p>আপনার প্রশ্ন বাংলায় অথবা English-এ লিখুন।</p>
+            </div>
+        `;
+    }
 
     chat.messages.forEach(message => {
         const element = addMessage(message.text, message.type);
@@ -144,6 +190,7 @@ function openChat(id) {
             button.innerText = selectedLanguage === "en"
                 ? "🔊 Listen"
                 : "🔊 উত্তর শুনুন";
+
             button.onclick = () => speakAnswer(message.text);
 
             tools.appendChild(button);
@@ -154,16 +201,29 @@ function openChat(id) {
     });
 
     response.scrollTop = response.scrollHeight;
+    renderHistory();
+
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) sidebar.classList.remove("open");
 }
 
 function deleteChat(id) {
     if (!confirm("এই কথোপকথনটি মুছে ফেলতে চান?")) return;
 
-    saveChats(getChats().filter(chat => chat.id !== id));
+    const chats = getChats().filter(chat => chat.id !== id);
+    saveChats(chats);
 
     if (currentChatId === id) {
         currentChatId = null;
-        newChat();
+        lastAnswer = "";
+
+        document.getElementById("response").innerHTML = `
+            <div class="welcome" id="welcome">
+                <div class="welcome-logo">বাংলা AI</div>
+                <h1>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
+                <p>আপনার প্রশ্ন বাংলায় অথবা English-এ লিখুন।</p>
+            </div>
+        `;
     }
 
     renderHistory();
@@ -235,6 +295,7 @@ async function sendMessage() {
         speakButton.innerText = language === "en"
             ? "🔊 Listen"
             : "🔊 উত্তর শুনুন";
+
         speakButton.onclick = () => speakAnswer(answer);
 
         tools.appendChild(speakButton);
@@ -345,15 +406,18 @@ function newChat() {
     stopSpeaking();
 
     document.getElementById("response").innerHTML = `
-      <div class="welcome" id="welcome">
-        <div class="welcome-logo">বাংলা AI</div>
-        <h1>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
-        <p>আপনার প্রশ্ন বাংলায় অথবা English-এ লিখুন।</p>
-      </div>
+        <div class="welcome" id="welcome">
+            <div class="welcome-logo">বাংলা AI</div>
+            <h1>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
+            <p>আপনার প্রশ্ন বাংলায় অথবা English-এ লিখুন।</p>
+        </div>
     `;
 
     document.getElementById("userInput").value = "";
     renderHistory();
+
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) sidebar.classList.remove("open");
 }
 
 function updateThemeButton() {
@@ -367,12 +431,14 @@ function updateThemeButton() {
 
 function toggleTheme() {
     document.body.classList.toggle("light-mode");
-    updateThemeButton();
 
     localStorage.setItem(
         "banglaAI_theme",
         document.body.classList.contains("light-mode") ? "light" : "dark"
     );
+
+    updateThemeButton();
+    renderHistory();
 }
 
 function toggleSidebar() {
