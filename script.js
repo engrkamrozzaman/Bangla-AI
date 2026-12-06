@@ -1,6 +1,21 @@
 
 let lastAnswer = "";
 let selectedLanguage = "bn";
+let currentChatId = null;
+
+const STORAGE_KEY = "banglaAI_chatHistory";
+
+function getChats() {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+        return [];
+    }
+}
+
+function saveChats(chats) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+}
 
 function addLanguageSelector() {
     if (document.getElementById("languageSelect")) return;
@@ -15,23 +30,147 @@ function addLanguageSelector() {
     selector.style.padding = "8px 12px";
     selector.style.borderRadius = "8px";
     selector.style.margin = "8px";
-    selector.style.cursor = "pointer";
 
     const topbar = document.querySelector(".topbar");
-    if (topbar) {
-        topbar.appendChild(selector);
-    } else {
-        document.body.prepend(selector);
-    }
+    if (topbar) topbar.appendChild(selector);
+    else document.body.prepend(selector);
 
     selector.addEventListener("change", function () {
         selectedLanguage = this.value;
     });
 }
 
+function createChat() {
+    const chat = {
+        id: Date.now().toString(),
+        title: selectedLanguage === "en" ? "New Chat" : "নতুন চ্যাট",
+        language: selectedLanguage,
+        messages: [],
+        updatedAt: Date.now()
+    };
+
+    const chats = getChats();
+    chats.unshift(chat);
+    saveChats(chats);
+
+    currentChatId = chat.id;
+    renderHistory();
+    return chat;
+}
+
+function saveMessage(text, type) {
+    if (!currentChatId) createChat();
+
+    const chats = getChats();
+    const chat = chats.find(item => item.id === currentChatId);
+
+    if (!chat) return;
+
+    chat.messages.push({
+        text: text,
+        type: type,
+        time: Date.now()
+    });
+
+    if (type === "user" && chat.messages.filter(m => m.type === "user").length === 1) {
+        chat.title = text.slice(0, 35);
+    }
+
+    chat.updatedAt = Date.now();
+    saveChats(chats);
+    renderHistory();
+}
+
+function renderHistory() {
+    const sidebar = document.getElementById("sidebar");
+    if (!sidebar) return;
+
+    let history = document.getElementById("chatHistory");
+
+    if (!history) {
+        history = document.createElement("div");
+        history.id = "chatHistory";
+        sidebar.appendChild(history);
+    }
+
+    history.innerHTML = "<h3>Chat History</h3>";
+
+    getChats().forEach(chat => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+        item.style.padding = "9px";
+        item.style.cursor = "pointer";
+        item.style.display = "flex";
+        item.style.justifyContent = "space-between";
+
+        const openButton = document.createElement("button");
+        openButton.innerText = chat.title;
+        openButton.style.flex = "1";
+        openButton.style.textAlign = "left";
+        openButton.onclick = () => openChat(chat.id);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.innerText = "🗑";
+        deleteButton.title = "Delete Chat";
+        deleteButton.onclick = () => deleteChat(chat.id);
+
+        item.append(openButton, deleteButton);
+        history.appendChild(item);
+    });
+}
+
+function openChat(id) {
+    const chat = getChats().find(item => item.id === id);
+    if (!chat) return;
+
+    currentChatId = id;
+    selectedLanguage = chat.language || "bn";
+
+    const selector = document.getElementById("languageSelect");
+    if (selector) selector.value = selectedLanguage;
+
+    const response = document.getElementById("response");
+    response.innerHTML = "";
+
+    chat.messages.forEach(message => {
+        const element = addMessage(message.text, message.type);
+
+        if (message.type === "assistant") {
+            const tools = document.createElement("div");
+            tools.className = "message-tools";
+
+            const button = document.createElement("button");
+            button.innerText = selectedLanguage === "en"
+                ? "🔊 Listen"
+                : "🔊 উত্তর শুনুন";
+            button.onclick = () => speakAnswer(message.text);
+
+            tools.appendChild(button);
+            element.appendChild(tools);
+
+            lastAnswer = message.text;
+        }
+    });
+
+    response.scrollTop = response.scrollHeight;
+}
+
+function deleteChat(id) {
+    if (!confirm("এই কথোপকথনটি মুছে ফেলতে চান?")) return;
+
+    saveChats(getChats().filter(chat => chat.id !== id));
+
+    if (currentChatId === id) {
+        currentChatId = null;
+        newChat();
+    }
+
+    renderHistory();
+}
+
 async function sendMessage() {
     const input = document.getElementById("userInput");
-    const chat = document.getElementById("response");
+    const chatBox = document.getElementById("response");
     const question = input.value.trim();
 
     if (!question) return;
@@ -41,10 +180,14 @@ async function sendMessage() {
     const language = document.getElementById("languageSelect").value;
     selectedLanguage = language;
 
+    if (!currentChatId) createChat();
+
     const welcome = document.getElementById("welcome");
     if (welcome) welcome.remove();
 
     addMessage(question, "user");
+    saveMessage(question, "user");
+
     input.value = "";
 
     const loadingText = language === "en"
@@ -78,8 +221,11 @@ async function sendMessage() {
         }
 
         const answer = data.answer || "কোনো উত্তর পাওয়া যায়নি।";
+
         loading.querySelector(".bubble").innerText = answer;
         lastAnswer = answer;
+
+        saveMessage(answer, "assistant");
 
         const tools = document.createElement("div");
         tools.className = "message-tools";
@@ -88,19 +234,20 @@ async function sendMessage() {
         speakButton.innerText = language === "en"
             ? "🔊 Listen"
             : "🔊 উত্তর শুনুন";
-
         speakButton.onclick = () => speakAnswer(answer);
 
         tools.appendChild(speakButton);
         loading.appendChild(tools);
 
     } catch (error) {
-        loading.querySelector(".bubble").innerText =
-            "দুঃখিত! AI-এর সঙ্গে সংযোগ করা যাচ্ছে না। " +
-            error.message;
+        const errorText =
+            "দুঃখিত! AI-এর সঙ্গে সংযোগ করা যাচ্ছে না। " + error.message;
+
+        loading.querySelector(".bubble").innerText = errorText;
+        saveMessage(errorText, "assistant");
     }
 
-    chat.scrollTop = chat.scrollHeight;
+    chatBox.scrollTop = chatBox.scrollHeight;
 }
 
 function addMessage(text, type) {
@@ -118,7 +265,6 @@ function addMessage(text, type) {
     chat.appendChild(message);
 
     chat.scrollTop = chat.scrollHeight;
-
     return message;
 }
 
@@ -142,11 +288,8 @@ function speakBangla(text) {
 }
 
 function speakLastAnswer() {
-    if (lastAnswer) {
-        speakAnswer(lastAnswer);
-    } else {
-        alert("আগে AI-কে একটি প্রশ্ন করুন।");
-    }
+    if (lastAnswer) speakAnswer(lastAnswer);
+    else alert("আগে AI-কে একটি প্রশ্ন করুন।");
 }
 
 function stopSpeaking() {
@@ -165,8 +308,8 @@ function startVoiceInput() {
         return;
     }
 
-    const languageSelect = document.getElementById("languageSelect");
-    selectedLanguage = languageSelect ? languageSelect.value : "bn";
+    const selector = document.getElementById("languageSelect");
+    selectedLanguage = selector ? selector.value : "bn";
 
     const recognition = new Recognition();
     recognition.lang = selectedLanguage === "en" ? "en-US" : "bn-BD";
@@ -196,17 +339,20 @@ function startVoiceInput() {
 }
 
 function newChat() {
+    currentChatId = null;
+    lastAnswer = "";
+    stopSpeaking();
+
     document.getElementById("response").innerHTML = `
       <div class="welcome" id="welcome">
         <div class="welcome-logo">বাংলা AI</div>
         <h1>আজ আপনাকে কীভাবে সাহায্য করতে পারি?</h1>
-        <p>আপনার প্রশ্ন বাংলায় লিখুন অথবা English-এ লিখুন।</p>
+        <p>আপনার প্রশ্ন বাংলায় অথবা English-এ লিখুন।</p>
       </div>
     `;
 
     document.getElementById("userInput").value = "";
-    lastAnswer = "";
-    stopSpeaking();
+    renderHistory();
 }
 
 function toggleTheme() {
@@ -219,8 +365,10 @@ function toggleSidebar() {
 
 function initializeBanglaAI() {
     addLanguageSelector();
+    renderHistory();
 
     const input = document.getElementById("userInput");
+
     if (input) {
         input.addEventListener("keydown", function(event) {
             if (event.key === "Enter" && !event.shiftKey) {
