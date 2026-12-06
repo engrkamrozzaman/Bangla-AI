@@ -84,6 +84,30 @@ function saveMessage(text, type) {
     renderHistory();
 }
 
+function renameChat(id) {
+    const chats = getChats();
+    const chat = chats.find(item => item.id === id);
+
+    if (!chat) return;
+
+    const newTitle = prompt("চ্যাটের নতুন নাম লিখুন:", chat.title);
+
+    if (newTitle === null) return;
+
+    const trimmedTitle = newTitle.trim();
+
+    if (!trimmedTitle) {
+        alert("চ্যাটের নাম খালি রাখা যাবে না।");
+        return;
+    }
+
+    chat.title = trimmedTitle.slice(0, 60);
+    chat.updatedAt = Date.now();
+
+    saveChats(chats);
+    renderHistory();
+}
+
 function renderHistory() {
     const sidebar = document.getElementById("sidebar");
     if (!sidebar) return;
@@ -126,9 +150,10 @@ function renderHistory() {
 
         if (chat.id === currentChatId) {
             item.classList.add("active");
-            item.style.background = document.body.classList.contains("light-mode")
-                ? "#e5e7eb"
-                : "#343434";
+            item.style.background =
+                document.body.classList.contains("light-mode")
+                    ? "#dbeafe"
+                    : "#343f55";
         }
 
         const openButton = document.createElement("button");
@@ -138,19 +163,23 @@ function renderHistory() {
         openButton.title = chat.title;
         openButton.onclick = () => openChat(chat.id);
 
+        const renameButton = document.createElement("button");
+        renameButton.type = "button";
+        renameButton.className = "history-rename-btn";
+        renameButton.textContent = "✏️";
+        renameButton.title = "Rename Chat";
+        renameButton.setAttribute("aria-label", "Rename Chat");
+        renameButton.onclick = () => renameChat(chat.id);
+
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.className = "history-delete-btn";
         deleteButton.textContent = "🗑";
         deleteButton.title = "Delete Chat";
         deleteButton.setAttribute("aria-label", "Delete Chat");
+        deleteButton.onclick = () => deleteChat(chat.id);
 
-        deleteButton.onclick = (event) => {
-            event.stopPropagation();
-            deleteChat(chat.id);
-        };
-
-        item.append(openButton, deleteButton);
+        item.append(openButton, renameButton, deleteButton);
         history.appendChild(item);
     });
 }
@@ -210,8 +239,7 @@ function openChat(id) {
 function deleteChat(id) {
     if (!confirm("এই কথোপকথনটি মুছে ফেলতে চান?")) return;
 
-    const chats = getChats().filter(chat => chat.id !== id);
-    saveChats(chats);
+    saveChats(getChats().filter(chat => chat.id !== id));
 
     if (currentChatId === id) {
         currentChatId = null;
