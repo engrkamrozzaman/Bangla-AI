@@ -355,8 +355,18 @@ function newChat() {
     renderHistory();
 }
 
+function updateThemeButton() {
+    const button = document.querySelector(".sidebar-bottom button");
+    if (!button) return;
+
+    button.innerText = document.body.classList.contains("light-mode")
+        ? "Dark Mode"
+        : "Light Mode";
+}
+
 function toggleTheme() {
     document.body.classList.toggle("light-mode");
+    updateThemeButton();
 }
 
 function toggleSidebar() {
@@ -367,7 +377,7 @@ function toggleSidebar() {
 function initializeBanglaAI() {
     addLanguageSelector();
     renderHistory();
-
+updateThemeButton();
     const chats = getChats();
 
     if (chats.length > 0) {
