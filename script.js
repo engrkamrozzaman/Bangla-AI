@@ -1,7 +1,7 @@
-
 let lastAnswer = "";
 let selectedLanguage = "bn";
 let currentChatId = null;
+let thinkMode = localStorage.getItem("banglaAI_thinkMode") === "true";
 
 const STORAGE_KEY = "banglaAI_chatHistory";
 
@@ -214,7 +214,8 @@ async function copyAnswer(text, button) {
 
 /* Like and Dislike */
 function giveFeedback(messageIndex, feedback, button) {
-    const chat = getChats().find(item => item.id === currentChatId);
+    const chats = getChats();
+    const chat = chats.find(item => item.id === currentChatId);
     if (!chat || !chat.messages[messageIndex]) return;
 
     const message = chat.messages[messageIndex];
@@ -225,64 +226,155 @@ function giveFeedback(messageIndex, feedback, button) {
         message.feedback = feedback;
     }
 
-    saveChats(getChats());
+    saveChats(chats);
 
-    const feedbackButtons = button.parentElement.querySelectorAll("button");
+    const feedbackButtons = button.parentElement.querySelectorAll(".feedback-button");
 
     feedbackButtons.forEach(btn => {
         btn.style.fontWeight = "normal";
-        btn.style.opacity = "0.7";
+        btn.style.opacity = "0.65";
+        btn.style.color = "";
     });
 
     if (message.feedback) {
         button.style.fontWeight = "bold";
         button.style.opacity = "1";
+        button.style.color = "#2563eb";
+    }
+}
+
+function styleToolButton(button) {
+    button.style.border = "0";
+    button.style.background = "transparent";
+    button.style.padding = "7px 9px";
+    button.style.margin = "3px 2px";
+    button.style.borderRadius = "8px";
+    button.style.cursor = "pointer";
+    button.style.fontSize = "14px";
+    button.style.opacity = "0.8";
+}
+
+async function shareAnswer(text, button) {
+    try {
+        if (navigator.share) {
+            await navigator.share({
+                title: "Bangla-AI",
+                text: text
+            });
+        } else {
+            await navigator.clipboard.writeText(text);
+            button.textContent = "✓ কপি হয়েছে";
+            setTimeout(() => button.textContent = "↗ Share", 1800);
+        }
+    } catch (error) {
+        if (error.name !== "AbortError") {
+            try {
+                await copyAnswer(text, button);
+            } catch {
+                alert("শেয়ার করা যাচ্ছে না। উত্তরটি কপি করে শেয়ার করুন।");
+            }
+        }
     }
 }
 
 function addAnswerTools(element, text, messageIndex) {
     const tools = document.createElement("div");
     tools.className = "message-tools";
+    tools.style.display = "flex";
+    tools.style.flexWrap = "wrap";
+    tools.style.alignItems = "center";
+    tools.style.gap = "2px";
+    tools.style.marginTop = "8px";
 
     const copyButton = document.createElement("button");
     copyButton.type = "button";
     copyButton.textContent = "📋 Copy";
+    copyButton.title = "উত্তর কপি করুন";
     copyButton.onclick = () => copyAnswer(text, copyButton);
 
     const likeButton = document.createElement("button");
     likeButton.type = "button";
-    likeButton.textContent = "👍︎";
+    likeButton.className = "feedback-button";
+    likeButton.textContent = "👍";
     likeButton.title = "ভালো উত্তর";
-    likeButton.onclick = () =>
-        giveFeedback(messageIndex, "like", likeButton);
+    likeButton.onclick = () => giveFeedback(messageIndex, "like", likeButton);
 
     const dislikeButton = document.createElement("button");
     dislikeButton.type = "button";
-    dislikeButton.textContent = "👎︎";
+    dislikeButton.className = "feedback-button";
+    dislikeButton.textContent = "👎";
     dislikeButton.title = "ভালো উত্তর নয়";
-    dislikeButton.onclick = () =>
-        giveFeedback(messageIndex, "dislike", dislikeButton);
+    dislikeButton.onclick = () => giveFeedback(messageIndex, "dislike", dislikeButton);
 
     const speakButton = document.createElement("button");
     speakButton.type = "button";
-    speakButton.textContent =
-        selectedLanguage === "en" ? "🔊 Listen" : "🔊 উত্তর শুনুন";
+    speakButton.textContent = "🔊 " + (selectedLanguage === "en" ? "Listen" : "শুনুন");
+    speakButton.title = "উত্তর শুনুন";
     speakButton.onclick = () => speakAnswer(text);
 
-    const chat = getChats().find(item => item.id === currentChatId);
+    const shareButton = document.createElement("button");
+    shareButton.type = "button";
+    shareButton.textContent = "↗ Share";
+    shareButton.title = "উত্তর শেয়ার করুন";
+    shareButton.onclick = () => shareAnswer(text, shareButton);
+
+    const moreButton = document.createElement("button");
+    moreButton.type = "button";
+    moreButton.textContent = "⋯";
+    moreButton.title = "আরও অপশন";
+    moreButton.setAttribute("aria-label", "আরও অপশন");
+
+    const moreMenu = document.createElement("div");
+    moreMenu.style.display = "none";
+    moreMenu.style.position = "absolute";
+    moreMenu.style.zIndex = "10";
+    moreMenu.style.padding = "6px";
+    moreMenu.style.borderRadius = "10px";
+    moreMenu.style.background = document.body.classList.contains("light-mode") ? "#ffffff" : "#252525";
+    moreMenu.style.border = "1px solid #8886";
+    moreMenu.style.boxShadow = "0 4px 14px #0002";
+
+    const stopButton = document.createElement("button");
+    stopButton.type = "button";
+    stopButton.textContent = "⏹ " + (selectedLanguage === "en" ? "Stop voice" : "শোনা বন্ধ");
+    stopButton.onclick = () => {
+        stopSpeaking();
+        moreMenu.style.display = "none";
+    };
+
+    [copyButton, likeButton, dislikeButton, speakButton, shareButton, moreButton, stopButton].forEach(styleToolButton);
+    styleToolButton(stopButton);
+    moreMenu.appendChild(stopButton);
+
+    const moreWrap = document.createElement("div");
+    moreWrap.style.position = "relative";
+    moreWrap.append(moreButton, moreMenu);
+
+    moreButton.onclick = () => {
+        moreMenu.style.display = moreMenu.style.display === "none" ? "block" : "none";
+    };
+
+    document.addEventListener("click", function closeMoreMenu(event) {
+        if (!moreWrap.contains(event.target)) {
+            moreMenu.style.display = "none";
+        }
+    });
+
+    const chats = getChats();
+    const chat = chats.find(item => item.id === currentChatId);
     const message = chat && chat.messages[messageIndex];
 
-    if (message && message.feedback) {
-        if (message.feedback === "like") {
-            likeButton.style.fontWeight = "bold";
-            likeButton.style.opacity = "1";
-        } else {
-            dislikeButton.style.fontWeight = "bold";
-            dislikeButton.style.opacity = "1";
-        }
+    if (message && message.feedback === "like") {
+        likeButton.style.fontWeight = "bold";
+        likeButton.style.opacity = "1";
+        likeButton.style.color = "#2563eb";
+    } else if (message && message.feedback === "dislike") {
+        dislikeButton.style.fontWeight = "bold";
+        dislikeButton.style.opacity = "1";
+        dislikeButton.style.color = "#2563eb";
     }
 
-    tools.append(copyButton, likeButton, dislikeButton, speakButton);
+    tools.append(copyButton, likeButton, dislikeButton, speakButton, shareButton, moreWrap);
     element.appendChild(tools);
 }
 
@@ -376,8 +468,12 @@ async function sendMessage() {
     const loading = addMessage(loadingText, "assistant");
 
     const instruction = language === "en"
-        ? "Please answer in English only. "
-        : "অনুগ্রহ করে শুধু বাংলায় উত্তর দিন। ";
+        ? (thinkMode
+            ? "Please carefully analyze the question and provide a well-reasoned, accurate answer in English. Do not reveal private chain-of-thought; provide a concise explanation of the conclusion. "
+            : "Please answer in English only. ")
+        : (thinkMode
+            ? "প্রশ্নটি সতর্কভাবে বিশ্লেষণ করে নির্ভুল ও সুসংগঠিত উত্তর দিন। গোপন চিন্তার ধাপ প্রকাশ না করে প্রয়োজনীয় সংক্ষিপ্ত ব্যাখ্যা দিন। "
+            : "অনুগ্রহ করে শুধু বাংলায় উত্তর দিন। ");
 
     try {
         const result = await fetch(
@@ -555,6 +651,44 @@ function toggleSidebar() {
     document.getElementById("sidebar").classList.toggle("open");
 }
 
+function updateThinkButton() {
+    const button = document.getElementById("thinkModeButton");
+    if (!button) return;
+
+    button.textContent = thinkMode ? "🧠 Think: ON" : "🧠 Think";
+    button.setAttribute("aria-pressed", thinkMode ? "true" : "false");
+    button.style.background = thinkMode ? "#dbeafe" : "transparent";
+    button.style.color = thinkMode ? "#1d4ed8" : "inherit";
+    button.style.border = "1px solid #8886";
+}
+
+function addThinkModeButton() {
+    if (document.getElementById("thinkModeButton")) {
+        updateThinkButton();
+        return;
+    }
+
+    const input = document.getElementById("userInput");
+    if (!input || !input.parentElement) return;
+
+    const button = document.createElement("button");
+    button.id = "thinkModeButton";
+    button.type = "button";
+    button.style.padding = "8px 12px";
+    button.style.margin = "5px";
+    button.style.borderRadius = "10px";
+    button.style.cursor = "pointer";
+    button.style.fontSize = "13px";
+    button.onclick = () => {
+        thinkMode = !thinkMode;
+        localStorage.setItem("banglaAI_thinkMode", String(thinkMode));
+        updateThinkButton();
+    };
+
+    input.parentElement.appendChild(button);
+    updateThinkButton();
+}
+
 function initializeBanglaAI() {
     const savedTheme = localStorage.getItem("banglaAI_theme") || "light";
 
@@ -565,6 +699,7 @@ function initializeBanglaAI() {
     }
 
     addLanguageSelector();
+    addThinkModeButton();
     renderHistory();
     updateThemeButton();
 
